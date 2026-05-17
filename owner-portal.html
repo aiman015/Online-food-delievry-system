@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Savoria — Fine Food Delivered</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- MODAL OVERLAY -->
+<div id="authModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeAuth()">✕</button>
+    <div class="modal-tabs">
+      <button class="modal-tab active" id="tabLogin" onclick="switchTab('login')">Sign In</button>
+      <button class="modal-tab" id="tabRegister" onclick="switchTab('register')">Create Account</button>
+    </div>
+
+    <div id="loginForm">
+      <div class="modal-logo">✦ Savoria</div>
+      <p class="modal-sub">Welcome back, connoisseur</p>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" placeholder="you@example.com" id="loginEmail">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" placeholder="••••••••" id="loginPass">
+      </div>
+      <button class="btn-gold full" onclick="doLogin()">Sign In</button>
+      <p class="form-switch">Don't have an account? <a onclick="switchTab('register')">Create one</a></p>
+    </div>
+
+    <div id="registerForm" class="hidden">
+      <div class="modal-logo">✦ Savoria</div>
+      <p class="modal-sub">Join the fine dining experience</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" placeholder="Your name" id="regName">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" placeholder="+1 234 567 890" id="regPhone">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" placeholder="you@example.com" id="regEmail">
+      </div>
+      <div class="form-group">
+        <label>Delivery Address</label>
+        <input type="text" placeholder="123 Main Street, City" id="regAddress">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" placeholder="Min. 8 characters" id="regPass">
+      </div>
+      <button class="btn-gold full" onclick="doRegister()">Create Account</button>
+      <p class="form-switch">Already have an account? <a onclick="switchTab('login')">Sign in</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- CART DRAWER -->
+<div id="cartDrawer" class="cart-drawer hidden">
+  <div class="cart-header">
+    <h3>Your Order</h3>
+    <button onclick="toggleCart()">✕</button>
+  </div>
+  <div id="cartItems" class="cart-items"></div>
+  <div class="cart-footer" id="cartFooter"></div>
+</div>
+<div id="cartOverlay" class="cart-overlay hidden" onclick="toggleCart()"></div>
+
+<!-- TOAST -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- HEADER -->
+<header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <a class="logo" onclick="showPage('home')">✦ Savoria</a>
+    <nav class="main-nav">
+      <a onclick="showPage('home')" class="nav-link active" id="nav-home">Explore</a>
+      <a onclick="requireAuth('orders')" class="nav-link" id="nav-orders">My Orders</a>
+      <a onclick="requireAuth('track')" class="nav-link" id="nav-track">Track</a>
+      <a onclick="requireAuth('history')" class="nav-link" id="nav-history">History</a>
+      <a onclick="showPage('reviews')" class="nav-link" id="nav-reviews">Reviews</a>
+    </nav>
+    <div class="header-search-wrap">
+      <span class="hs-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      </span>
+      <input id="headerSearch" type="text" placeholder="Search restaurants, cuisines…" oninput="onHeaderSearch()" autocomplete="off">
+      <button class="hs-clear hidden" id="hsClear" onclick="clearHeaderSearch()" aria-label="Clear">✕</button>
+    </div>
+    <div class="header-actions">
+      <a class="btn-ghost-sm admin-link" onclick="location.hash='#admin'" title="Admin Dashboard">Admin</a>
+      <a class="btn-ghost-sm owner-link" onclick="location.hash='#owner'" title="Restaurant Owner Portal">Owner</a>
+      <div class="notif-wrap">
+        <button id="notifBtn" class="notif-btn" onclick="toggleNotifPanel()" aria-label="Notifications" title="Notifications">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span id="notifBadge" class="notif-badge hidden">0</span>
+        </button>
+        <div id="notifPanel" class="notif-panel hidden">
+          <div class="notif-header">Notifications</div>
+          <div id="notifList" class="notif-list"><div class="notif-empty">No notifications yet</div></div>
+        </div>
+      </div>
+      <button class="cart-btn" onclick="toggleCart()" aria-label="Cart">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"></path></svg>
+        <span id="cartCount" class="cart-count hidden">0</span>
+      </button>
+      <div id="userArea">
+        <button class="btn-ghost" onclick="openAuth()">Sign In</button>
+        <button class="btn-gold" onclick="openAuth('register')">Join</button>
+      </div>
+      <div id="userMenu" class="user-menu hidden">
+        <button class="profile-chip" onclick="openProfile()" aria-label="Profile">
+          <span class="profile-avatar" id="profileAvatar">U</span>
+          <span id="userName" class="user-name"></span>
+        </button>
+        <button class="btn-ghost-sm" onclick="doLogout()">Sign Out</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- PROFILE MODAL -->
+<div id="profileModal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeProfile()">✕</button>
+    <div class="modal-logo">✦ Your Profile</div>
+    <p class="modal-sub" id="profileSubtitle">View and update your details</p>
+    <div class="profile-avatar-lg" id="profileAvatarLg">U</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="profName" disabled>
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="tel" id="profPhone" disabled>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="profEmail" disabled>
+    </div>
+    <div class="form-group">
+      <label>Delivery Address</label>
+      <input type="text" id="profAddress" disabled>
+    </div>
+    <div class="profile-actions">
+      <button class="btn-ghost" id="profEditBtn" onclick="enableProfileEdit()">Edit Profile</button>
+      <button class="btn-gold hidden" id="profSaveBtn" onclick="saveProfile()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PAGES ========== -->
+
+<!-- HOME PAGE -->
+<div id="page-home" class="page active">
+  <section class="hero">
+    <div class="hero-bg">
+      <img loading="lazy" src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400&q=70&auto=format&fit=crop" alt="Fine dining" class="hero-img" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=70&auto=format&fit=crop'">
+      <div class="hero-gradient"></div>
+    </div>
+    <div class="hero-content">
+      <p class="hero-eyebrow">Est. 2024 · Premium Delivery</p>
+      <h1 class="hero-title">Extraordinary<br><em>Flavours,</em><br>Delivered.</h1>
+      <p class="hero-sub">Curated restaurants. Exceptional food. At your door.</p>
+      <div class="hero-search">
+        <input type="text" placeholder="Search cuisine, restaurant..." id="searchInput" oninput="filterRestaurants()">
+        <button class="btn-gold" onclick="filterRestaurants()">Explore</button>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><span class="stat-num">8+</span><span class="stat-label">Restaurants</span></div>
+        <div class="stat-divider">·</div>
+        <div class="stat"><span class="stat-num">60+</span><span class="stat-label">Menu Items</span></div>
+        <div class="stat-divider">·</div>
+        <div class="stat"><span class="stat-num">4.8★</span><span class="stat-label">Avg Rating</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="categories-bar">
+    <div class="container">
+      <div class="cat-pills">
+        <button class="cat-pill active" onclick="filterByCategory('all', this)">All</button>
+        <button class="cat-pill" onclick="filterByCategory('italian', this)">Italian</button>
+        <button class="cat-pill" onclick="filterByCategory('japanese', this)">Japanese</button>
+        <button class="cat-pill" onclick="filterByCategory('american', this)">American</button>
+        <button class="cat-pill" onclick="filterByCategory('indian', this)">Indian</button>
+        <button class="cat-pill" onclick="filterByCategory('chinese', this)">Chinese</button>
+        <button class="cat-pill" onclick="filterByCategory('mediterranean', this)">Mediterranean</button>
+        <button class="cat-pill" onclick="filterByCategory('mexican', this)">Mexican</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="restaurants-section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Featured Restaurants</h2>
+        <p class="section-sub">Handpicked for quality and taste</p>
+      </div>
+      <div class="restaurants-grid" id="restaurantsGrid"></div>
+    </div>
+  </section>
+
+  <section class="why-section">
+    <div class="container">
+      <div class="why-grid">
+        <div class="why-card">
+          <div class="why-icon">◈</div>
+          <h4>Curated Excellence</h4>
+          <p>Every restaurant passes our rigorous quality standards before joining Savoria.</p>
+        </div>
+        <div class="why-card">
+          <div class="why-icon">◎</div>
+          <h4>Real-Time Tracking</h4>
+          <p>Follow your order from kitchen to doorstep with live status updates.</p>
+        </div>
+        <div class="why-card">
+          <div class="why-icon">◇</div>
+          <h4>White-Glove Delivery</h4>
+          <p>Professional riders trained to deliver your meal in perfect condition.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT / STORY -->
+  <section class="about-section reveal">
+    <div class="container about-grid">
+      <div class="about-visual">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=700&q=72&auto=format&fit=crop" alt="Chef preparing dish" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=70&auto=format&fit=crop'">
+        <div class="about-badge">Est. 2024</div>
+      </div>
+      <div class="about-card">
+        <span class="about-card-tag">OUR STORY</span>
+        <h2 class="about-card-title">Crafted with <em>passion,</em><br>delivered with <em>care.</em></h2>
+        <div class="about-card-divider"></div>
+        <p class="about-lead">At Savoria we believe extraordinary food deserves an equally extraordinary journey — from the chef's pass to your dining table.</p>
+        <p class="about-body">Founded in 2024, our curated network of award-winning kitchens, hand-picked riders and obsessive quality control ensures every plate arrives exactly the way the chef intended. No compromises. No shortcuts.</p>
+        <div class="about-stats">
+          <div><div class="as-num">120k+</div><div class="as-lbl">Happy Diners</div></div>
+          <div><div class="as-num">98%</div><div class="as-lbl">On-time Delivery</div></div>
+          <div><div class="as-num">15</div><div class="as-lbl">Award-winning Chefs</div></div>
+        </div>
+        <button class="btn-gold" onclick="document.querySelector('.restaurants-section').scrollIntoView({behavior:'smooth'})">Explore Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOP PICKS -->
+  <section class="picks-section reveal">
+    <div class="container">
+      <div class="section-header center">
+        <p class="eyebrow">Editor's Selection</p>
+        <h2 class="section-title">Our <em>Top Picks</em></h2>
+        <p class="section-sub">Handpicked dishes loved by everyone</p>
+      </div>
+      <div class="picks-grid" id="picksGrid"></div>
+    </div>
+  </section>
+
+  <!-- MEET THE CHEFS -->
+  <section class="chefs-section reveal">
+    <div class="container">
+      <div class="section-header center">
+        <p class="eyebrow">Behind the Pass</p>
+        <h2 class="section-title">Meet Our <em>Chefs</em></h2>
+        <p class="section-sub">Visionaries shaping every plate</p>
+      </div>
+      <div class="chefs-grid" id="chefsGrid"></div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section class="testimonials-section reveal">
+    <div class="container">
+      <div class="section-header center">
+        <p class="eyebrow">Diner Stories</p>
+        <h2 class="section-title">What Our <em>Guests</em> Say</h2>
+      </div>
+      <div class="testimonials-grid" id="testimonialsGrid"></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how-section reveal">
+    <div class="container">
+      <div class="section-header center">
+        <p class="eyebrow">Simple. Seamless.</p>
+        <h2 class="section-title">How It <em>Works</em></h2>
+      </div>
+      <div class="how-grid">
+        <div class="how-step"><div class="how-num">01</div><h4>Discover</h4><p>Browse our curated network of fine restaurants.</p></div>
+        <div class="how-step"><div class="how-num">02</div><h4>Order</h4><p>Customize your meal and check out securely.</p></div>
+        <div class="how-step"><div class="how-num">03</div><h4>Track</h4><p>Watch your order in real-time, from kitchen to door.</p></div>
+        <div class="how-step"><div class="how-num">04</div><h4>Savour</h4><p>Enjoy chef-quality food, delivered perfectly.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq-section reveal">
+    <div class="container">
+      <div class="section-header center">
+        <p class="eyebrow">Good to Know</p>
+        <h2 class="section-title">Frequently Asked <em>Questions</em></h2>
+      </div>
+      <div class="faq-list" id="faqList"></div>
+    </div>
+  </section>
+
+  <!-- NEWSLETTER -->
+  <section class="newsletter-section reveal">
+    <div class="container newsletter-card">
+      <div class="newsletter-copy">
+        <p class="eyebrow">Stay in Touch</p>
+        <h2 class="section-title">Join the Savoria <em>circle.</em></h2>
+        <p class="newsletter-sub">Exclusive chef events, new restaurants, and curated tasting menus — straight to your inbox.</p>
+      </div>
+      <form class="newsletter-form" onsubmit="subscribeNewsletter(event)">
+        <input type="email" id="newsletterEmail" placeholder="you@example.com" required>
+        <button class="btn-gold" type="submit">Subscribe</button>
+      </form>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <div class="footer-logo">✦ Savoria</div>
+          <p>The art of fine dining, delivered to your door with care and precision.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-col">
+            <h5>Customer</h5>
+            <a onclick="showPage('home')">Browse Restaurants</a>
+            <a onclick="requireAuth('orders')">My Orders</a>
+            <a onclick="requireAuth('history')">Order History</a>
+            <a onclick="requireAuth('track')">Track Delivery</a>
+          </div>
+          <div class="footer-col">
+            <h5>Company</h5>
+            <a href="#">About Savoria</a>
+            <a href="#">Partner With Us</a>
+            <a href="#">Careers</a>
+            <a href="#">Contact</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2024 Savoria. All rights reserved.</p>
+        <div class="footer-legal">
+          <a href="#">Privacy Policy</a>
+          <a href="#">Terms of Service</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- RESTAURANT MENU PAGE -->
+<div id="page-menu" class="page hidden">
+  <div class="menu-hero" id="menuHero">
+    <img id="menuHeroImg" src="" alt="" class="menu-hero-img" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=70&auto=format&fit=crop'">
+    <div class="menu-hero-overlay"></div>
+    <div class="container menu-hero-content">
+      <button class="back-btn" onclick="showPage('home')">← Back</button>
+      <div class="menu-restaurant-info">
+        <div class="menu-badge" id="menuCuisine"></div>
+        <h1 id="menuName"></h1>
+        <div class="menu-meta">
+          <span id="menuRating">⭐</span>
+          <span class="meta-dot">·</span>
+          <span id="menuDistance"></span>
+          <span class="meta-dot">·</span>
+          <span id="menuTime"></span>
+        </div>
+        <p id="menuDesc"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="menu-body container">
+    <div class="menu-filters" id="menuFilters"></div>
+    <div class="menu-grid" id="menuGrid"></div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <p>© 2024 Savoria. All rights reserved.</p>
+        <div class="footer-legal"><a href="#">Privacy</a><a href="#">Terms</a></div>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ORDER PLACEMENT PAGE -->
+<div id="page-order" class="page hidden">
+  <div class="container order-page">
+    <button class="back-btn" onclick="goBackFromOrder()">← Back to Menu</button>
+    <h2 class="page-title">Confirm Your Order</h2>
+    <div class="order-layout">
+      <div class="order-items-panel">
+        <h3 class="panel-title">Order Summary</h3>
+        <div id="orderItemsList"></div>
+        <div class="order-totals" id="orderTotals"></div>
+      </div>
+      <div class="order-form-panel">
+        <h3 class="panel-title">Delivery Details</h3>
+        <div class="form-group">
+          <label>Delivery Address</label>
+          <input type="text" id="orderAddress" placeholder="Enter delivery address">
+        </div>
+        <div class="form-group">
+          <label>Special Instructions</label>
+          <textarea id="orderNotes" placeholder="Any special requests?"></textarea>
+        </div>
+        <h3 class="panel-title" style="margin-top:1.5rem">Payment Method</h3>
+        <div class="payment-options">
+          <label class="payment-opt selected" id="pay-cash">
+            <input type="radio" name="payment" value="cash" checked> <span>💵</span> Cash on Delivery
+          </label>
+          <label class="payment-opt" id="pay-card">
+            <input type="radio" name="payment" value="card"> <span>💳</span> Credit / Debit Card
+          </label>
+          <label class="payment-opt" id="pay-wallet">
+            <input type="radio" name="payment" value="wallet"> <span>📱</span> Digital Wallet
+          </label>
+        </div>
+
+        <!-- CARD DETAILS PANEL -->
+        <div id="cardPanel" class="pay-panel hidden">
+          <div class="secure-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>256-bit SSL encrypted · We never store your card</span>
+          </div>
+          <div class="card-preview" id="cardPreview">
+            <div class="cp-brand" id="cpBrand">CARD</div>
+            <div class="cp-chip"></div>
+            <div class="cp-number" id="cpNumber">•••• •••• •••• ••••</div>
+            <div class="cp-row">
+              <div><div class="cp-label">Cardholder</div><div class="cp-val" id="cpName">YOUR NAME</div></div>
+              <div><div class="cp-label">Expires</div><div class="cp-val" id="cpExp">MM/YY</div></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Card Number</label>
+            <input type="text" id="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="23">
+          </div>
+          <div class="form-group">
+            <label>Cardholder Name</label>
+            <input type="text" id="cardName" autocomplete="cc-name" placeholder="As printed on card" maxlength="40">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Expiry (MM/YY)</label>
+              <input type="text" id="cardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5">
+            </div>
+            <div class="form-group">
+              <label>CVV</label>
+              <input type="password" id="cardCvv" inputmode="numeric" autocomplete="cc-csc" placeholder="•••" maxlength="4">
+            </div>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="saveCard"> <span>Save card securely for next time</span>
+          </label>
+        </div>
+
+        <!-- WALLET PANEL -->
+        <div id="walletPanel" class="pay-panel hidden">
+          <div class="secure-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>You will be redirected to your wallet to confirm payment</span>
+          </div>
+          <div class="wallet-grid">
+            <label class="wallet-opt"><input type="radio" name="walletProvider" value="apple" checked><span>Apple Pay</span></label>
+            <label class="wallet-opt"><input type="radio" name="walletProvider" value="google"><span>Google Pay</span></label>
+            <label class="wallet-opt"><input type="radio" name="walletProvider" value="paypal"><span>PayPal</span></label>
+            <label class="wallet-opt"><input type="radio" name="walletProvider" value="jazz"><span>JazzCash</span></label>
+          </div>
+          <div class="form-group">
+            <label>Wallet / Mobile Number</label>
+            <input type="tel" id="walletPhone" placeholder="+1 234 567 890" maxlength="20">
+          </div>
+        </div>
+
+        <button class="btn-gold full large" onclick="placeOrder()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:8px"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Place Secure Order
+        </button>
+      </div>
+    </div>
+  </div>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><p>© 2024 Savoria.</p></div></div></footer>
+</div>
+
+<!-- ORDER CONFIRMATION PAGE -->
+<div id="page-confirm" class="page hidden">
+  <div class="container confirm-page">
+    <div class="confirm-card">
+      <div class="confirm-icon">✦</div>
+      <h2>Order Placed!</h2>
+      <p class="confirm-sub">Your culinary experience is being prepared</p>
+      <div class="confirm-id">Order <strong id="confirmOrderId"></strong></div>
+      <div class="order-progress">
+        <div class="progress-step active" id="ps1">
+          <div class="ps-dot"></div>
+          <span>Pending</span>
+        </div>
+        <div class="progress-line"></div>
+        <div class="progress-step" id="ps2">
+          <div class="ps-dot"></div>
+          <span>Accepted</span>
+        </div>
+        <div class="progress-line"></div>
+        <div class="progress-step" id="ps3">
+          <div class="ps-dot"></div>
+          <span>Preparing</span>
+        </div>
+        <div class="progress-line"></div>
+        <div class="progress-step" id="ps4">
+          <div class="ps-dot"></div>
+          <span>On the way</span>
+        </div>
+        <div class="progress-line"></div>
+        <div class="progress-step" id="ps5">
+          <div class="ps-dot"></div>
+          <span>Delivered</span>
+        </div>
+      </div>
+      <div class="confirm-actions">
+        <button class="btn-gold" onclick="showPage('track')">Track Order</button>
+        <button class="btn-ghost-lg" onclick="showPage('home')">Continue Browsing</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER TRACKING PAGE -->
+<div id="page-track" class="page hidden">
+  <div class="container track-page">
+    <h2 class="page-title">Track Your Order</h2>
+    <div id="trackContent">
+      <div class="empty-state">
+        <div class="empty-icon">◎</div>
+        <h3>No Active Order</h3>
+        <p>Place an order to track its progress here.</p>
+        <button class="btn-gold" onclick="showPage('home')">Browse Restaurants</button>
+      </div>
+    </div>
+  </div>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><p>© 2024 Savoria.</p></div></div></footer>
+</div>
+
+<!-- ORDER HISTORY PAGE -->
+<div id="page-history" class="page hidden">
+  <div class="container history-page">
+    <h2 class="page-title">Order History</h2>
+    <div id="historyList"></div>
+  </div>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><p>© 2024 Savoria.</p></div></div></footer>
+</div>
+
+<!-- MY ORDERS PAGE -->
+<div id="page-orders" class="page hidden">
+  <div class="container history-page">
+    <h2 class="page-title">My Orders</h2>
+    <div id="myOrdersList"></div>
+  </div>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><p>© 2024 Savoria.</p></div></div></footer>
+</div>
+
+<!-- REVIEW PAGE -->
+<div id="page-review" class="page hidden">
+  <div class="container review-page">
+    <button class="back-btn" onclick="showPage('history')">← Back</button>
+    <h2 class="page-title">Leave a Review</h2>
+    <div class="review-card">
+      <p class="review-restaurant-name" id="reviewRestaurantName"></p>
+      <div class="star-rating" id="starRating">
+        <span class="star" onclick="setRating(1)">★</span>
+        <span class="star" onclick="setRating(2)">★</span>
+        <span class="star" onclick="setRating(3)">★</span>
+        <span class="star" onclick="setRating(4)">★</span>
+        <span class="star" onclick="setRating(5)">★</span>
+      </div>
+      <div class="form-group">
+        <label>Your Comments</label>
+        <textarea id="reviewComment" placeholder="Share your experience..." rows="5"></textarea>
+      </div>
+      <button class="btn-gold full" onclick="submitReview()">Submit Review</button>
+    </div>
+  </div>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><p>© 2024 Savoria.</p></div></div></footer>
+</div>
+
+<!-- ALL REVIEWS PAGE -->
+<div id="page-reviews" class="page hidden">
+  <div class="container reviews-page">
+    <div class="section-header center">
+      <p class="eyebrow">Community</p>
+      <h2 class="page-title">Diner <em>Reviews</em></h2>
+      <p class="section-sub">Real experiences from real guests</p>
+    </div>
+    <div class="reviews-summary" id="reviewsSummary"></div>
+    <div class="reviews-list" id="reviewsList"></div>
+  </div>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><p>© 2024 Savoria.</p></div></div></footer>
+</div>
+
+<script src="data.js"></script>
+<script src="admin-config.js" onerror="console.warn('admin-config.js not found — admin login disabled.')"></script>
+<script src="app.js"></script>
+
+<!-- ============================================================
+     ADMIN DASHBOARD (loaded via #admin URL hash)
+     Credentials are set via admin-config.js (not committed to git)
+     ============================================================ -->
+<div id="adminRoot" class="hidden">
+
+  <!-- ADMIN LOGIN PAGE -->
+  <div id="adm-page-login" class="adm-page active">
+    <div class="adm-login-wrap">
+      <div class="adm-login-card">
+        <div class="adm-brand">✦ Savoria <span>Admin</span></div>
+        <p class="adm-login-sub">Restricted access · Authorized personnel only</p>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="admUser" placeholder="admin" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="admPass" placeholder="••••••••">
+        </div>
+        <button class="btn-gold full" onclick="admDoLogin()">Sign In to Console</button>
+        <p class="adm-login-hint">Contact your system administrator for access credentials.</p>
+        <a class="adm-back-link" href="#" onclick="admExit();return false;">← Back to Savoria</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN SHELL (sidebar + main) -->
+  <div id="adm-shell" class="adm-shell hidden">
+    <aside class="adm-sidebar">
+      <div class="adm-brand">✦ <span>Savoria</span></div>
+      <div class="adm-side-label">Console</div>
+      <nav class="adm-nav">
+        <a class="adm-nav-link active" data-page="dashboard" onclick="admGo('dashboard')"><span>◈</span> Dashboard</a>
+        <a class="adm-nav-link" data-page="customers" onclick="admGo('customers')"><span>◇</span> Customers</a>
+        <a class="adm-nav-link" data-page="restaurants" onclick="admGo('restaurants')"><span>◎</span> Restaurants</a>
+        <a class="adm-nav-link" data-page="orders" onclick="admGo('orders')"><span>✦</span> Orders</a>
+        <a class="adm-nav-link" data-page="riders" onclick="admGo('riders')"><span>🛵</span> Riders</a>
+        <a class="adm-nav-link" data-page="reviews" onclick="admGo('reviews')"><span>★</span> Reviews</a>
+        <a class="adm-nav-link" data-page="reports" onclick="admGo('reports')"><span>▣</span> Reports</a>
+        <a class="adm-nav-link" data-page="pending" onclick="admGo('pending')"><span>⌛</span> Pending Approvals <span id="admPendingBadge" class="adm-pill hidden">0</span></a>
+      </nav>
+      <div class="adm-side-foot">
+        <button class="btn-ghost" onclick="admLogout()">Sign Out</button>
+        <a class="adm-back-link" href="#" onclick="admExit();return false;">← Customer Site</a>
+      </div>
+    </aside>
+
+    <main class="adm-main">
+      <header class="adm-topbar">
+        <div>
+          <h1 class="adm-title" id="admPageTitle">Dashboard</h1>
+          <p class="adm-sub" id="admPageSub">Overview of your platform</p>
+        </div>
+        <div class="adm-userchip">
+          <span class="profile-avatar">A</span>
+          <span>Administrator</span>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="adm-page-dashboard" class="adm-page active">
+        <div class="adm-stats-grid" id="admStatsGrid"></div>
+        <div class="adm-twocol">
+          <div class="adm-panel">
+            <div class="adm-panel-head"><h3>Recent Orders</h3><a onclick="admGo('orders')">View all →</a></div>
+            <div id="admRecentOrders"></div>
+          </div>
+          <div class="adm-panel">
+            <div class="adm-panel-head"><h3>Top Restaurants</h3><a onclick="admGo('reports')">Reports →</a></div>
+            <div id="admTopRestaurants"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CUSTOMERS -->
+      <section id="adm-page-customers" class="adm-page hidden">
+        <div class="adm-toolbar">
+          <input type="text" id="admCustSearch" placeholder="Search customers by name or email…" oninput="admRenderCustomers()">
+        </div>
+        <div class="adm-panel"><div id="admCustomersTable"></div></div>
+      </section>
+
+      <!-- RESTAURANTS -->
+      <section id="adm-page-restaurants" class="adm-page hidden">
+        <div class="adm-toolbar">
+          <input type="text" id="admRestSearch" placeholder="Search restaurants…" oninput="admRenderRestaurants()">
+          <button class="btn-gold" onclick="admOpenRestModal()">+ Add Restaurant</button>
+        </div>
+        <div class="adm-panel"><div id="admRestaurantsTable"></div></div>
+      </section>
+
+      <!-- MENU ITEMS (sub-page from restaurants) -->
+      <section id="adm-page-menu" class="adm-page hidden">
+        <button class="back-btn" onclick="admGo('restaurants')">← Back to Restaurants</button>
+        <div class="adm-toolbar">
+          <h2 class="adm-section-h" id="admMenuTitle">Menu Items</h2>
+          <button class="btn-gold" onclick="admOpenItemModal()">+ Add Menu Item</button>
+        </div>
+        <div class="adm-panel"><div id="admMenuItemsTable"></div></div>
+      </section>
+
+      <!-- ORDERS -->
+      <section id="adm-page-orders" class="adm-page hidden">
+        <div class="adm-toolbar">
+          <input type="text" id="admOrderSearch" placeholder="Search by order ID, customer, restaurant…" oninput="admRenderOrders()">
+          <select id="admOrderStatus" onchange="admRenderOrders()">
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="accepted">Accepted</option>
+            <option value="preparing">Preparing</option>
+            <option value="out for delivery">Out for delivery</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="adm-panel"><div id="admOrdersTable"></div></div>
+      </section>
+
+      <!-- REVIEWS -->
+      <section id="adm-page-reviews" class="adm-page hidden">
+        <div class="adm-toolbar">
+          <select id="admRevRest" onchange="admRenderReviews()">
+            <option value="all">All restaurants</option>
+          </select>
+          <select id="admRevRating" onchange="admRenderReviews()">
+            <option value="all">All ratings</option>
+            <option value="5">5 stars</option>
+            <option value="4">4 stars</option>
+            <option value="3">3 stars</option>
+            <option value="2">2 stars</option>
+            <option value="1">1 star</option>
+          </select>
+        </div>
+        <div class="adm-panel"><div id="admReviewsTable"></div></div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="adm-page-reports" class="adm-page hidden">
+        <div id="admReportsContent"></div>
+      </section>
+
+      <!-- PENDING APPROVALS -->
+      <section id="adm-page-pending" class="adm-page hidden">
+        <div class="adm-panel"><div id="admPendingTable"></div></div>
+      </section>
+
+      <!-- RIDERS -->
+      <section id="adm-page-riders" class="adm-page hidden">
+        <div class="adm-toolbar">
+          <input type="text" id="admRiderSearch" placeholder="Search riders by name, zone, vehicle…" oninput="admRenderRiders()">
+          <button class="btn-gold" onclick="admOpenRiderModal()">+ Add Rider</button>
+        </div>
+        <div class="adm-panel"><div id="admRidersTable"></div></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ADMIN MODAL (used for restaurant + item forms) -->
+  <div id="admModal" class="modal-overlay hidden">
+    <div class="modal-box adm-modal-box">
+      <button class="modal-close" onclick="admCloseModal()">✕</button>
+      <h3 class="adm-modal-title" id="admModalTitle">Add</h3>
+      <div id="admModalBody"></div>
+      <div class="adm-modal-actions">
+        <button class="btn-ghost" onclick="admCloseModal()">Cancel</button>
+        <button class="btn-gold" id="admModalSave" onclick="admModalSave()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     RESTAURANT OWNER PORTAL (loaded via #owner URL hash)
+     Default credentials seeded into localStorage.restaurantOwners
+     ============================================================ -->
+<div id="ownerRoot" class="hidden">
+
+  <!-- OWNER LOGIN -->
+  <div id="own-page-login" class="adm-page active">
+    <div class="adm-login-wrap">
+      <div class="adm-login-card">
+        <div class="adm-brand">✦ Savoria <span>Owner</span></div>
+        <p class="adm-login-sub">Restaurant owner portal · Manage your business</p>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="ownEmail" placeholder="owner@yourrestaurant.com" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="ownPass" placeholder="••••••••">
+        </div>
+        <button class="btn-gold full" onclick="ownDoLogin()">Sign In</button>
+        <p class="adm-login-hint">Use your registered owner email and password to sign in.</p>
+        <p class="adm-login-hint">New owner? <a href="#" onclick="ownShowRegister();return false;" style="color:#d4af37">Register your restaurant →</a></p>
+        <a class="adm-back-link" href="#" onclick="ownExit();return false;">← Back to Savoria</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- OWNER REGISTER -->
+  <div id="own-page-register" class="adm-page hidden">
+    <div class="adm-login-wrap">
+      <div class="adm-login-card" style="max-width:560px">
+        <div class="adm-brand">✦ Savoria <span>Owner</span></div>
+        <p class="adm-login-sub">Register your restaurant — pending admin approval</p>
+        <div class="form-grid-2">
+          <div class="form-group"><label>Owner name</label><input id="regOwnerName" type="text"></div>
+          <div class="form-group"><label>Owner email</label><input id="regOwnerEmail" type="email"></div>
+          <div class="form-group"><label>Owner phone</label><input id="regOwnerPhone" type="tel"></div>
+          <div class="form-group"><label>Restaurant name</label><input id="regRestName" type="text"></div>
+          <div class="form-group"><label>Cuisine</label><input id="regCuisine" type="text" placeholder="e.g. Italian"></div>
+          <div class="form-group"><label>Category</label>
+            <select id="regCategory">
+              <option value="american">american</option><option value="japanese">japanese</option>
+              <option value="italian">italian</option><option value="indian">indian</option>
+              <option value="chinese">chinese</option><option value="mediterranean">mediterranean</option>
+              <option value="mexican">mexican</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Location</label><input id="regLocation" type="text"></div>
+          <div class="form-group"><label>Image URL</label><input id="regImageUrl" type="url" placeholder="https://..."></div>
+          <div class="form-group form-full"><label>Description</label><textarea id="regDesc" rows="2"></textarea></div>
+          <div class="form-group"><label>Password (min 8)</label><input id="ownRegPass" type="password" placeholder="Min. 8 characters"></div>
+          <div class="form-group"><label>Confirm Password</label><input id="ownRegPassConfirm" type="password" placeholder="Re-enter password"></div>
+        </div>
+        <button class="btn-gold full" onclick="ownDoRegister()">Submit Registration</button>
+        <a class="adm-back-link" href="#" onclick="ownShowLogin();return false;">← Back to Login</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- OWNER SHELL -->
+  <div id="own-shell" class="adm-shell hidden">
+    <aside class="adm-sidebar">
+      <div class="adm-brand">✦ <span>Owner</span></div>
+      <div class="adm-side-label" id="ownRestName">Restaurant</div>
+      <nav class="adm-nav">
+        <a class="adm-nav-link active" data-page="dashboard" onclick="ownGo('dashboard')"><span>◈</span> Dashboard</a>
+        <a class="adm-nav-link" data-page="menu" onclick="ownGo('menu')"><span>◇</span> Menu</a>
+        <a class="adm-nav-link" data-page="orders" onclick="ownGo('orders')"><span>✦</span> Orders <span id="ownOrdersBadge" class="adm-pill hidden">0</span></a>
+        <a class="adm-nav-link" data-page="customers" onclick="ownGo('customers')"><span>♥</span> Customers</a>
+        <a class="adm-nav-link" data-page="reviews" onclick="ownGo('reviews')"><span>★</span> Reviews</a>
+        <a class="adm-nav-link" data-page="reports" onclick="ownGo('reports')"><span>▣</span> Reports</a>
+        <a class="adm-nav-link" data-page="settings" onclick="ownGo('settings')"><span>⚙</span> Settings</a>
+      </nav>
+      <div class="adm-side-foot">
+        <button class="btn-ghost" onclick="ownLogout()">Sign Out</button>
+        <a class="adm-back-link" href="#" onclick="ownExit();return false;">← Customer Site</a>
+      </div>
+    </aside>
+
+    <main class="adm-main">
+      <header class="adm-topbar">
+        <div>
+          <h1 class="adm-title" id="ownPageTitle">Dashboard</h1>
+          <p class="adm-sub" id="ownPageSub">Your restaurant overview</p>
+        </div>
+        <div class="adm-userchip">
+          <span class="profile-avatar" id="ownAvatar">O</span>
+          <span id="ownOwnerName">Owner</span>
+        </div>
+      </header>
+
+      <section id="own-page-dashboard" class="adm-page active">
+        <div class="adm-stats-grid" id="ownStatsGrid"></div>
+        <div class="adm-twocol">
+          <div class="adm-panel">
+            <div class="adm-panel-head"><h3>Recent Orders</h3><a onclick="ownGo('orders')">View all →</a></div>
+            <div id="ownRecentOrders"></div>
+          </div>
+          <div class="adm-panel">
+            <div class="adm-panel-head"><h3>Low Availability</h3></div>
+            <div id="ownLowAvail"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="own-page-menu" class="adm-page hidden">
+        <div class="adm-toolbar">
+          <button class="btn-gold" onclick="ownOpenItemModal()">+ Add Item</button>
+          <button class="btn-ghost" onclick="ownBulkPriceUpdate()">Bulk Price Update</button>
+        </div>
+        <div class="adm-panel"><div id="ownMenuTable"></div></div>
+      </section>
+
+      <section id="own-page-orders" class="adm-page hidden">
+        <div class="adm-toolbar">
+          <select id="ownOrderStatus" onchange="ownRenderOrders()">
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="accepted">Accepted</option>
+            <option value="preparing">Preparing</option>
+            <option value="out for delivery">Out for delivery</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <label style="color:#aaa;font-size:13px;margin-left:auto;display:flex;align-items:center;gap:6px">
+            <input type="checkbox" id="ownAutoRefresh" checked> Auto-refresh (30s)
+          </label>
+        </div>
+        <div class="adm-panel"><div id="ownOrdersTable"></div></div>
+      </section>
+
+      <section id="own-page-customers" class="adm-page hidden">
+        <div class="adm-toolbar">
+          <input id="ownCustSearch" type="search" placeholder="Search by name or email…" oninput="ownRenderCustomers()" style="flex:1;max-width:320px">
+        </div>
+        <div class="adm-panel"><div id="ownCustomersTable"></div></div>
+      </section>
+
+      <section id="own-page-reviews" class="adm-page hidden">
+        <div class="adm-toolbar">
+          <select id="ownRevRating" onchange="ownRenderReviews()">
+            <option value="all">All ratings</option>
+            <option value="5">5 stars</option><option value="4">4 stars</option>
+            <option value="3">3 stars</option><option value="2">2 stars</option>
+            <option value="1">1 star</option>
+          </select>
+        </div>
+        <div class="adm-panel"><div id="ownReviewsTable"></div></div>
+      </section>
+
+      <section id="own-page-reports" class="adm-page hidden">
+        <div id="ownReportsContent"></div>
+      </section>
+
+      <section id="own-page-settings" class="adm-page hidden">
+        <div class="adm-panel"><div id="ownSettingsBody"></div></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- OWNER MODAL -->
+  <div id="ownModal" class="modal-overlay hidden">
+    <div class="modal-box adm-modal-box">
+      <button class="modal-close" onclick="ownCloseModal()">✕</button>
+      <h3 class="adm-modal-title" id="ownModalTitle">Edit</h3>
+      <div id="ownModalBody"></div>
+      <div class="adm-modal-actions">
+        <button class="btn-ghost" onclick="ownCloseModal()">Cancel</button>
+        <button class="btn-gold" id="ownModalSave" onclick="ownModalSave()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
